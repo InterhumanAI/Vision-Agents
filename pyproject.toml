@@ -20,6 +20,7 @@ vision-agents-plugins-qwen = { workspace = true }
 vision-agents-plugins-xai = { workspace = true }
 vision-agents-plugins-getstream = { workspace = true }
 vision-agents-plugins-huggingface = { workspace = true }
+vision-agents-plugins-interhuman = { workspace = true }
 vision-agents-plugins-ultralytics = { workspace = true }
 vision-agents-plugins-smart-turn = { workspace = true }
 vision-agents-plugins-wizper = { workspace = true }
@@ -72,6 +73,7 @@ members = [
     "plugins/wizper",
     "plugins/lemonslice",
     "plugins/inworld",
+    "plugins/interhuman",
     "plugins/vogent",
     "plugins/moondream",
     "plugins/fast_whisper",
