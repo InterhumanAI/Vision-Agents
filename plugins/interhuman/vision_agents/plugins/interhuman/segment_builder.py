@@ -67,6 +67,7 @@ class SegmentBuilder:
         self._buffer = io.BytesIO()
         self._container = av.open(self._buffer, mode="w", format="webm")
         video_stream = self._container.add_stream("vp8", rate=self._fps)
+        assert isinstance(video_stream, av.video.stream.VideoStream)
         video_stream.width = self._width
         video_stream.height = self._height
         video_stream.pix_fmt = "yuv420p"
@@ -77,6 +78,7 @@ class SegmentBuilder:
         audio_stream = self._container.add_stream(
             "libopus", rate=self._audio_sample_rate
         )
+        assert isinstance(audio_stream, av.audio.stream.AudioStream)
         audio_stream.bit_rate = self._audio_bitrate
         audio_stream.layout = "mono"
         audio_stream.time_base = fractions.Fraction(1, self._audio_sample_rate)
@@ -188,6 +190,7 @@ class SegmentBuilder:
                 buffer_no_audio = io.BytesIO()
                 container_out = av.open(buffer_no_audio, mode="w", format="webm")
                 video_out = container_out.add_stream("vp8", rate=self._fps)
+                assert isinstance(video_out, av.video.stream.VideoStream)
                 video_out.width = self._width
                 video_out.height = self._height
                 video_out.pix_fmt = "yuv420p"
