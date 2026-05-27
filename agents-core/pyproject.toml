@@ -85,6 +85,7 @@ anam = ["vision-agents-plugins-anam"]
 sarvam = ["vision-agents-plugins-sarvam"]
 liveavatar = ["vision-agents-plugins-liveavatar"]
 tencent = ["vision-agents-plugins-tencent; sys_platform == 'linux'"]
+interhuman = ["vision-agents-plugins-interhuman"]
 
 all-plugins = [
     "vision-agents-plugins-anthropic",
@@ -123,6 +124,7 @@ all-plugins = [
     "vision-agents-plugins-sarvam",
     "vision-agents-plugins-liveavatar",
     "vision-agents-plugins-tencent; sys_platform == 'linux'",
+    "vision-agents-plugins-interhuman",
 ]
 
 [tool.hatch.metadata]
