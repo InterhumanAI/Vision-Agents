@@ -1,3 +1,9 @@
+# Unreleased
+
+## New Features
+
+- Add `vision-agents-plugins-interhuman` plugin: streams call audio+video to Interhuman's `/v1/stream/analyze` endpoint and emits `InterhumanSignalEvent`, `InterhumanEngagementEvent`, and `InterhumanConversationQualityEvent` on the agent event bus.
+
 # v0.6.2
 
 ## Breaking Changes
