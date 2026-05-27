@@ -90,6 +90,7 @@ plugins/*/example/uv.lock
 *.kef
 *.onnx
 profile.html
+**/tests/fixtures/*.webm
 
 /opencode.json
 .ralph-tui/
