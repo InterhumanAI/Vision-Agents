@@ -141,6 +141,19 @@ class TestParseServerEvent:
             ),
         )
 
+    def test_conversation_quality_null_timeline(self):
+        msg = {
+            "type": "conversation_quality.updated",
+            "correlation_id": "q2",
+            "data": {"overall": None, "timeline": None},
+        }
+        events = parse_server_event(msg, plugin_name="interhuman")
+        quality = next(
+            e for e in events if isinstance(e, InterhumanConversationQualityEvent)
+        )
+        assert quality.overall is None
+        assert quality.timeline == []
+
     def test_session_ready_emits_no_public_event(self):
         msg = {
             "type": "session.ready",

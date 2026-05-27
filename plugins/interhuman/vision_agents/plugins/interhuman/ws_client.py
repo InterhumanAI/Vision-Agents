@@ -78,7 +78,7 @@ def parse_server_event(msg: dict, plugin_name: str) -> list[PluginBaseEvent]:
                 end=float(w["end"]),
                 values=ConversationQualityScores(**w["values"]),
             )
-            for w in data.get("timeline", [])
+            for w in (data.get("timeline") or [])
         ]
         return [
             InterhumanConversationQualityEvent(
@@ -272,7 +272,14 @@ class WSClient:
                 except json.JSONDecodeError:
                     logger.warning("Non-JSON text frame from Interhuman: %s", msg[:200])
                     continue
-                for event in parse_server_event(payload, self._plugin_name):
+                try:
+                    parsed = parse_server_event(payload, self._plugin_name)
+                except Exception:
+                    logger.exception(
+                        "Failed to parse Interhuman server event: %s", payload
+                    )
+                    continue
+                for event in parsed:
                     try:
                         await self._on_event(event)
                     except Exception:
