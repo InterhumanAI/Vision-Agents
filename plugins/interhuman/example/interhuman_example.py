@@ -6,12 +6,11 @@ Usage:
     uv run interhuman_example.py
 """
 
-import asyncio
 import logging
 
 from dotenv import load_dotenv
-from vision_agents.core import Agent
-from vision_agents.core.agents.user import User
+from vision_agents.core import Agent, Runner, User
+from vision_agents.core.agents import AgentLauncher
 from vision_agents.plugins import (
     deepgram,
     elevenlabs,
@@ -20,12 +19,13 @@ from vision_agents.plugins import (
     openai,
 )
 
-logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+load_dotenv()
 
 
-async def main() -> None:
-    load_dotenv()
-
+async def create_agent(**kwargs) -> Agent:
+    """Create the agent with Interhuman analysis enabled."""
     interhuman_processor = interhuman.InterhumanProcessor(
         include=[
             "conversation_quality_overall",
@@ -51,7 +51,7 @@ async def main() -> None:
     @agent.events.subscribe
     async def on_signal(event: interhuman.InterhumanSignalEvent) -> None:
         if event.phase == "detected":
-            logging.info(
+            logger.info(
                 "Interhuman signal: %s (%s) at %.1fs — %s",
                 event.signal_type,
                 event.probability,
@@ -61,12 +61,12 @@ async def main() -> None:
 
     @agent.events.subscribe
     async def on_engagement(event: interhuman.InterhumanEngagementEvent) -> None:
-        logging.info("Interhuman engagement: %s at %.1fs", event.state, event.start)
+        logger.info("Interhuman engagement: %s at %.1fs", event.state, event.start)
 
     @agent.events.subscribe
     async def on_quality(event: interhuman.InterhumanConversationQualityEvent) -> None:
         if event.overall is not None:
-            logging.info(
+            logger.info(
                 "CQI: %d (clarity=%d authority=%d energy=%d rapport=%d learning=%d)",
                 event.overall.quality_index,
                 event.overall.clarity,
@@ -76,11 +76,16 @@ async def main() -> None:
                 event.overall.learning,
             )
 
-    await agent.create_user()
-    call = agent.edge.client.video.call("default", "interhuman-demo")
-    await agent.join(call)
-    await agent.finish()
+    return agent
+
+
+async def join_call(agent: Agent, call_type: str, call_id: str, **kwargs) -> None:
+    """Join the call and start the agent."""
+    call = await agent.create_call(call_type, call_id)
+
+    async with agent.join(call):
+        await agent.finish()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    Runner(AgentLauncher(create_agent=create_agent, join_call=join_call)).cli()
