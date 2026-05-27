@@ -31,6 +31,10 @@ class SegmentBuilder:
         audio_sample_rate: Sample rate fed to libopus. Input PCM is resampled
             to this rate as needed.
         audio_bitrate: Opus target bitrate, bits per second.
+        min_segment_seconds: On flush, pad video by repeating the last frame
+            until the declared video duration reaches this minimum. Avoids
+            short-segment rejections from the upstream service when input
+            frame rate dips. ``0.0`` disables padding.
     """
 
     def __init__(
@@ -42,6 +46,7 @@ class SegmentBuilder:
         video_bitrate: int = 1_000_000,
         audio_sample_rate: int = 48000,
         audio_bitrate: int = 64_000,
+        min_segment_seconds: float = 3.0,
     ) -> None:
         self._width = width
         self._height = height
@@ -49,6 +54,7 @@ class SegmentBuilder:
         self._video_bitrate = video_bitrate
         self._audio_sample_rate = audio_sample_rate
         self._audio_bitrate = audio_bitrate
+        self._min_segment_seconds = min_segment_seconds
 
         self._buffer: Optional[io.BytesIO] = None
         self._container: Optional[av.container.OutputContainer] = None
@@ -60,6 +66,7 @@ class SegmentBuilder:
         self._audio_pts = 0
         self._has_video = False
         self._has_audio = False
+        self._last_video_frame: Optional[av.VideoFrame] = None
 
         self._open_container()
 
@@ -89,6 +96,7 @@ class SegmentBuilder:
         self._audio_pts = 0
         self._has_video = False
         self._has_audio = False
+        self._last_video_frame = None
 
     def _ensure_audio_resampler(self, sample_rate: int, channels: int) -> None:
         if self._audio_resampler is not None or sample_rate == self._audio_sample_rate:
@@ -122,6 +130,7 @@ class SegmentBuilder:
         frame.time_base = fractions.Fraction(1, self._fps)
         self._video_frame_index += 1
         self._has_video = True
+        self._last_video_frame = frame
 
         for packet in self._video_stream.encode(frame):
             self._container.mux(packet)
@@ -168,6 +177,7 @@ class SegmentBuilder:
 
         try:
             assert self._video_stream is not None
+            self._pad_video_to_min_duration()
             for packet in self._video_stream.encode():
                 self._container.mux(packet)
             if self._has_audio and self._audio_stream is not None:
@@ -210,6 +220,19 @@ class SegmentBuilder:
 
         self._open_container()
         return data
+
+    def _pad_video_to_min_duration(self) -> None:
+        if self._min_segment_seconds <= 0.0 or self._last_video_frame is None:
+            return
+        assert self._container is not None and self._video_stream is not None
+        target_frames = int(self._min_segment_seconds * self._fps)
+        while self._video_frame_index < target_frames:
+            pad = self._last_video_frame
+            pad.pts = self._video_frame_index
+            pad.time_base = fractions.Fraction(1, self._fps)
+            self._video_frame_index += 1
+            for packet in self._video_stream.encode(pad):
+                self._container.mux(packet)
 
     def close(self) -> None:
         """Discard any in-flight container without producing bytes."""

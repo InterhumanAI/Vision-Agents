@@ -102,6 +102,7 @@ class InterhumanProcessor(VideoProcessor, AudioProcessor):
             fps=video_fps,
             video_bitrate=video_bitrate,
             audio_bitrate=audio_bitrate,
+            min_segment_seconds=max(3.0, window_seconds * 0.95),
         )
         self._builder_lock = asyncio.Lock()
 

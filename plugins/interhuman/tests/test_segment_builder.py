@@ -81,6 +81,38 @@ class TestSegmentBuilder:
         assert second is not None
         assert first != second  # different content, not reusing the buffer
 
+    def test_pads_video_to_min_segment_seconds(self):
+        # Builder configured for 5 s windows but only 1 s of video supplied.
+        builder = SegmentBuilder(
+            width=320, height=240, fps=15, min_segment_seconds=5.0
+        )
+        for i in range(15):  # 1 s of input
+            builder.add_video(_make_video_frame(320, 240, color=(i * 7) % 255))
+        data = builder.flush()
+        assert data is not None
+
+        container = av.open(io.BytesIO(data), mode="r")
+        video = next(s for s in container.streams if s.type == "video")
+        frame_count = sum(1 for _ in container.decode(video))
+        container.close()
+        # Expect at least 5 s * 15 fps = 75 frames after padding.
+        assert frame_count >= 75, f"got only {frame_count} frames"
+
+    def test_padding_disabled_when_min_zero(self):
+        builder = SegmentBuilder(
+            width=320, height=240, fps=15, min_segment_seconds=0.0
+        )
+        for i in range(15):
+            builder.add_video(_make_video_frame(320, 240, color=(i * 7) % 255))
+        data = builder.flush()
+        assert data is not None
+
+        container = av.open(io.BytesIO(data), mode="r")
+        video = next(s for s in container.streams if s.type == "video")
+        frame_count = sum(1 for _ in container.decode(video))
+        container.close()
+        assert frame_count == 15
+
     def test_resamples_audio_when_input_rate_differs(self):
         builder = SegmentBuilder(width=320, height=240, fps=15, audio_sample_rate=48000)
         for i in range(30):
