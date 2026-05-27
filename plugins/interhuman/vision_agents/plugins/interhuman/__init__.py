@@ -12,12 +12,14 @@ from vision_agents.plugins.interhuman.events import (
     InterhumanRawEvent,
     InterhumanSignalEvent,
 )
+from vision_agents.plugins.interhuman.processor import InterhumanProcessor
 
 __all__ = [
     "ConversationQualityScores",
     "ConversationQualityWindow",
     "InterhumanConversationQualityEvent",
     "InterhumanEngagementEvent",
+    "InterhumanProcessor",
     "InterhumanRawEvent",
     "InterhumanSignalEvent",
 ]
